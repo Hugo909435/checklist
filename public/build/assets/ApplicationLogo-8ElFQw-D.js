@@ -1,0 +1,1 @@
+import{_ as o}from"./_plugin-vue_export-helper-DlAUqK2U.js";import{o as t,g as e}from"./app-BfC4Kvy_.js";const s={},c={src:"/assets/logo-transparent-png.png",alt:"CheckList"};function n(r,a){return t(),e("img",c)}const i=o(s,[["render",n]]);export{i as A};
