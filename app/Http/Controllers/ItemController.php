@@ -17,7 +17,8 @@ class ItemController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'photo' => 'nullable|image|max:2048', // 2MB max
+            'photo' => 'nullable|image|max:2048',
+            'quantity' => 'nullable|integer|min:1',
         ]);
 
         // Créer ou récupérer l'article
@@ -28,7 +29,6 @@ class ItemController extends Controller
 
         // Gérer l'upload de photo
         if ($request->hasFile('photo')) {
-            // Supprimer l'ancienne photo si elle existe
             if ($item->photo_path) {
                 Storage::disk('public')->delete($item->photo_path);
             }
@@ -37,12 +37,13 @@ class ItemController extends Controller
             $item->update(['photo_path' => $path]);
         }
 
-        // Attacher l'article à la liste (s'il n'y est pas déjà)
+        // Attacher l'article à la liste
         if (!$shoppingList->items->contains($item->id)) {
             $shoppingList->items()->attach($item->id, [
                 'status' => 'pending',
                 'carry_over' => false,
                 'order' => $shoppingList->items()->count(),
+                'quantity' => $validated['quantity'] ?? 1,
             ]);
         }
 
@@ -55,8 +56,9 @@ class ItemController extends Controller
         $this->authorize('update', $shoppingList);
 
         $validated = $request->validate([
-            'status' => 'required|in:pending,found,not_found',
+            'status' => 'nullable|in:pending,found,not_found',
             'carry_over' => 'nullable|boolean',
+            'quantity' => 'nullable|integer|min:1',
         ]);
 
         $shoppingList->items()->updateExistingPivot($item->id, $validated);

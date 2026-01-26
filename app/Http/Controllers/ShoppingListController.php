@@ -44,7 +44,7 @@ class ShoppingListController extends Controller
         $this->authorize('view', $shoppingList);
 
         $list = $shoppingList->load(['items' => function ($query) {
-            $query->withPivot('status', 'carry_over', 'order');
+            $query->withPivot('status', 'carry_over', 'order', 'quantity');
         }]);
 
         $recurringItems = auth()->user()->items()
@@ -57,6 +57,7 @@ class ShoppingListController extends Controller
             'recurringItems' => $recurringItems,
         ]);
     }
+
 
     // Créer une nouvelle liste
     public function store(Request $request)

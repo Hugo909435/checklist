@@ -15,6 +15,7 @@ return new class extends Migration
             $table->enum('status', ['pending', 'found', 'not_found'])->default('pending');
             $table->boolean('carry_over')->default(false); // Reporter à la prochaine liste
             $table->integer('order')->default(0); // Pour l'ordre d'affichage
+            $table->integer('quantity')->default(1);
             $table->timestamps();
 
             $table->index(['shopping_list_id', 'status']);

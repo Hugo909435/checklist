@@ -127,6 +127,19 @@ const addFromPrelist = (item) => {
         preserveScroll: true,
     });
 };
+
+const updateQuantity = (item, change) => {
+    const newQuantity = item.pivot.quantity + change;
+
+    if (newQuantity < 1) return;
+
+    router.patch(route('list-items.update', [props.list.id, item.id]), {
+        quantity: newQuantity,
+    }, {
+        preserveScroll: true,
+    });
+};
+
 </script>
 
 <template>
@@ -226,11 +239,34 @@ const addFromPrelist = (item) => {
                                 🛒
                             </div>
 
-                            <!-- Nom -->
-                            <span @click="openPhotoModal(item)" class="flex-1 font-medium cursor-pointer">{{ item.name }}</span>
+                            <!-- Nom et quantité -->
+                            <div class="flex-1 min-w-0">
+                                <span @click="openPhotoModal(item)" class="font-medium cursor-pointer block">{{ item.name }}</span>
+
+                                <!-- Contrôle de quantité -->
+                                <div v-if="list.status === 'active'" class="flex items-center gap-2 mt-2">
+                                    <button
+                                        @click="updateQuantity(item, -1)"
+                                        :disabled="item.pivot.quantity <= 1"
+                                        class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center font-bold"
+                                    >
+                                        −
+                                    </button>
+                                    <span class="text-sm font-medium min-w-[3rem] text-center">{{ item.pivot.quantity }}</span>
+                                    <button
+                                        @click="updateQuantity(item, 1)"
+                                        class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center font-bold"
+                                    >
+                                        +
+                                    </button>
+                                </div>
+                                <div v-else class="text-sm text-gray-500 mt-1">
+                                    Quantité : {{ item.pivot.quantity }}
+                                </div>
+                            </div>
 
                             <!-- Actions -->
-                            <div v-if="list.status === 'active'" class="flex gap-2">
+                            <div v-if="list.status === 'active'" class="flex gap-2 flex-shrink-0">
                                 <button
                                     @click="markAsNotFound(item)"
                                     class="text-orange-500 hover:text-orange-600 px-3 py-1 rounded"
@@ -288,11 +324,69 @@ const addFromPrelist = (item) => {
                                 🛒
                             </div>
 
-                            <!-- Nom -->
-                            <span @click="openPhotoModal(item)" class="flex-1 font-medium line-through cursor-pointer">{{ item.name }}</span>
+                            <!-- Nom et quantité -->
+                            <div class="flex-1">
+                                <span @click="openPhotoModal(item)" class="font-medium line-through cursor-pointer block">{{ item.name }}</span>
+                                <span class="text-sm text-gray-500">Quantité : {{ item.pivot.quantity }}</span>
+                            </div>
                         </div>
                     </div>
                 </div>
+
+                <!-- Articles non trouvés -->
+                <div v-if="notFoundItems.length > 0" class="mb-8">
+                    <h3 class="text-lg font-semibold mb-4 text-orange-600">
+                        Non trouvés ({{ notFoundItems.length }})
+                    </h3>
+                    <div class="bg-white rounded-lg shadow divide-y">
+                        <div
+                            v-for="item in notFoundItems"
+                            :key="item.id"
+                            class="p-4 flex items-center gap-4 opacity-60 hover:opacity-100 transition"
+                        >
+                            <!-- Indicateur non trouvé -->
+                            <div
+                                class="w-6 h-6 rounded-full bg-orange-500 flex-shrink-0 flex items-center justify-center text-white text-sm"
+                            >
+                                ✕
+                            </div>
+
+                            <!-- Photo -->
+                            <div
+                                v-if="item.photo_path"
+                                @click="openPhotoModal(item)"
+                                class="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 cursor-pointer hover:ring-2 hover:ring-orange-500"
+                            >
+                                <img
+                                    :src="`/storage/${item.photo_path}`"
+                                    :alt="item.name"
+                                    class="w-full h-full object-cover"
+                                />
+                            </div>
+                            <div
+                                v-else
+                                class="w-12 h-12 rounded-lg bg-gray-200 flex items-center justify-center flex-shrink-0"
+                            >
+                                🛒
+                            </div>
+
+                            <!-- Nom et quantité -->
+                            <div class="flex-1">
+                                <span @click="openPhotoModal(item)" class="font-medium cursor-pointer block">{{ item.name }}</span>
+                                <span class="text-sm text-gray-500">Quantité : {{ item.pivot.quantity }}</span>
+                            </div>
+
+                            <!-- Badge reporté -->
+                            <span
+                                v-if="item.pivot.carry_over"
+                                class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs flex-shrink-0"
+                            >
+                Reporté
+            </span>
+                        </div>
+                    </div>
+                </div>
+
 
                 <!-- Articles non trouvés -->
                 <div v-if="notFoundItems.length > 0" class="mb-8">

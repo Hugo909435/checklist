@@ -12,9 +12,11 @@ class ListItem extends Pivot
         'status',
         'carry_over',
         'order',
+        'quantity',
     ];
 
     protected $casts = [
         'carry_over' => 'boolean',
+        'quantity' => 'integer',
     ];
 }
