@@ -10,21 +10,19 @@ use Inertia\Inertia;
 
 class ItemController extends Controller
 {
-    // Ajouter un article à une liste
+    // Ajouter un article à une liste - accessible à tous les utilisateurs
     public function store(Request $request, ShoppingList $shoppingList)
     {
-        $this->authorize('update', $shoppingList);
-
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'photo' => 'nullable|image|max:2048',
             'quantity' => 'nullable|integer|min:1',
         ]);
 
-        // Créer ou récupérer l'article
-        $item = auth()->user()->items()->firstOrCreate(
+        // Créer ou récupérer l'article (recherche globale)
+        $item = Item::firstOrCreate(
             ['name' => $validated['name']],
-            ['is_recurring' => false]
+            ['is_recurring' => false, 'user_id' => auth()->id()]
         );
 
         // Gérer l'upload de photo
@@ -50,11 +48,9 @@ class ItemController extends Controller
         return back();
     }
 
-    // Mettre à jour le statut d'un article dans une liste
+    // Mettre à jour le statut d'un article dans une liste - accessible à tous les utilisateurs
     public function updateStatus(Request $request, ShoppingList $shoppingList, Item $item)
     {
-        $this->authorize('update', $shoppingList);
-
         $validated = $request->validate([
             'status' => 'nullable|in:pending,found,not_found',
             'carry_over' => 'nullable|boolean',
@@ -66,21 +62,18 @@ class ItemController extends Controller
         return back();
     }
 
-    // Supprimer un article d'une liste
+    // Supprimer un article d'une liste - accessible à tous les utilisateurs
     public function destroy(ShoppingList $shoppingList, Item $item)
     {
-        $this->authorize('update', $shoppingList);
-
         $shoppingList->items()->detach($item->id);
 
         return back();
     }
 
-    // Afficher la pré-liste
+    // Afficher la pré-liste - commune à tous les utilisateurs
     public function recurring()
     {
-        $items = auth()->user()->items()
-            ->recurring()
+        $items = Item::recurring()
             ->latest()
             ->get();
 
@@ -89,11 +82,9 @@ class ItemController extends Controller
         ]);
     }
 
-    // Ajouter/retirer un article de la pré-liste
+    // Ajouter/retirer un article de la pré-liste - accessible à tous les utilisateurs
     public function toggleRecurring(Item $item)
     {
-        $this->authorize('update', $item);
-
         $item->update([
             'is_recurring' => !$item->is_recurring,
         ]);

@@ -9,11 +9,10 @@ use Inertia\Inertia;
 
 class RecurringItemController extends Controller
 {
-    // Afficher la pré-liste
+    // Afficher la pré-liste - commune à tous les utilisateurs
     public function index()
     {
-        $items = auth()->user()->items()
-            ->where('is_recurring', true)
+        $items = Item::where('is_recurring', true)
             ->latest()
             ->get();
 
@@ -43,11 +42,9 @@ class RecurringItemController extends Controller
         return back();
     }
 
-    // Supprimer un article récurrent
+    // Supprimer un article récurrent - accessible à tous les utilisateurs
     public function destroy(Item $item)
     {
-        $this->authorize('delete', $item);
-
         if ($item->photo_path) {
             Storage::disk('public')->delete($item->photo_path);
         }

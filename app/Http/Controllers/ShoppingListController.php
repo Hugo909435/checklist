@@ -9,11 +9,10 @@ use Inertia\Inertia;
 
 class ShoppingListController extends Controller
 {
-    // Afficher toutes les listes (page d'accueil)
+    // Afficher toutes les listes (page d'accueil) - communes à tous les utilisateurs
     public function index()
     {
-        $lists = auth()->user()->shoppingLists()
-            ->with(['items' => function ($query) {
+        $lists = ShoppingList::with(['items' => function ($query) {
                 $query->withPivot('status');
             }])
             ->latest()
@@ -38,17 +37,15 @@ class ShoppingListController extends Controller
         ]);
     }
 
-    // Afficher une liste spécifique
+    // Afficher une liste spécifique - accessible à tous les utilisateurs
     public function show(ShoppingList $shoppingList)
     {
-        $this->authorize('view', $shoppingList);
-
         $list = $shoppingList->load(['items' => function ($query) {
             $query->withPivot('status', 'carry_over', 'order', 'quantity');
         }]);
 
-        $recurringItems = auth()->user()->items()
-            ->where('is_recurring', true)
+        // Récupérer tous les articles récurrents (communs à tous)
+        $recurringItems = Item::where('is_recurring', true)
             ->latest()
             ->get();
 
@@ -71,11 +68,9 @@ class ShoppingListController extends Controller
         return redirect()->route('shopping-lists.show', $list);
     }
 
-    // Mettre à jour une liste
+    // Mettre à jour une liste - accessible à tous les utilisateurs
     public function update(Request $request, ShoppingList $shoppingList)
     {
-        $this->authorize('update', $shoppingList);
-
         $validated = $request->validate([
             'name' => 'required|string|max:255',
         ]);
@@ -85,11 +80,9 @@ class ShoppingListController extends Controller
         return back();
     }
 
-    // Finaliser une liste (terminer les courses)
+    // Finaliser une liste (terminer les courses) - accessible à tous les utilisateurs
     public function complete(ShoppingList $shoppingList)
     {
-        $this->authorize('update', $shoppingList);
-
         // Récupérer les articles non trouvés à reporter
         $itemsToCarryOver = $shoppingList->items()
             ->wherePivot('status', 'not_found')
@@ -102,7 +95,7 @@ class ShoppingListController extends Controller
             'completed_at' => now(),
         ]);
 
-        // Créer une nouvelle liste automatiquement
+        // Créer une nouvelle liste automatiquement (associée à l'utilisateur courant)
         $newList = auth()->user()->shoppingLists()->create([
             'name' => 'Nouvelle liste',
             'status' => 'active',
@@ -120,11 +113,9 @@ class ShoppingListController extends Controller
         return redirect()->route('shopping-lists.show', $newList);
     }
 
-    // Supprimer une liste
+    // Supprimer une liste - accessible à tous les utilisateurs
     public function destroy(ShoppingList $shoppingList)
     {
-        $this->authorize('delete', $shoppingList);
-
         $shoppingList->delete();
 
         return redirect()->route('shopping-lists.index');
